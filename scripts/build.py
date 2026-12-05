@@ -202,7 +202,7 @@ def page_words(printed, img_size, layer_words, english):
                 continue
             if any(overlap(w["box"], k["box"]) > 0.5 for k in kept):
                 continue
-            kept.append({**w, "text": text})
+            kept.append({**w, "text": text, "raw": w["text"]})
     kept = [k for k in kept if len(k["text"]) > 2 or looks_like_entry(k, kept)]
     if english is None:
         return kept
@@ -223,7 +223,42 @@ def page_words(printed, img_size, layer_words, english):
     for w in layer:
         if not any(overlap(w["box"], k["box"]) > 0.3 for k in kept):
             kept.append(w)
-    return kept
+    return merge_split_words(kept)
+
+
+def merge_split_words(words):
+    """Join words OCR split in two: a two-word entry ("watch tower",
+    "terra cotta") or a single word broken by a shorthand stroke
+    ("nitroglyc" + "erin"). Two words are joined when they sit on the same
+    line almost touching, and the second does not start a column. Words
+    printed as a pair sharing one outline ("bill, built") stay separate."""
+    def starts_column(w):
+        return sum(abs(o["box"][0] - w["box"][0]) < 0.006 for o in words if o is not w) >= 2
+
+    words = sorted(words, key=lambda w: (w["box"][0]))
+    merged = True
+    while merged:
+        merged = False
+        for a in words:
+            ax, ay, aw, ah = a["box"]
+            for b in words:
+                if b is a or b["text"] == a["text"] or a.get("raw", "").endswith(","):
+                    continue
+                bx, by, bw, bh = b["box"]
+                gap = bx - (ax + aw)
+                same_line = abs((ay + ah) - (by + bh)) < 0.006
+                if same_line and -0.002 < gap < 0.013 and not starts_column(b):
+                    joiner = "" if gap < 0.003 else " "
+                    x0, y0 = min(ax, bx), min(ay, by)
+                    x1, y1 = max(ax + aw, bx + bw), max(ay + ah, by + bh)
+                    a.update(text=a["text"] + joiner + b["text"], raw=b.get("raw", ""),
+                             box=(x0, y0, x1 - x0, y1 - y0))
+                    words.remove(b)
+                    merged = True
+                    break
+            if merged:
+                break
+    return words
 
 
 def quiz_words(index):

@@ -25,7 +25,10 @@ branch → `main` / `/docs`*.
 3. **Index**: merges both passes and drops shorthand strokes misread as text
    (non-words, low confidence). Two-letter tokens are kept only if they are
    real words read with high confidence and line up with the entry column
-   (this is how *go*, *by*, *of*, *on*, *or* and *up* are found). It then cross-checks against
+   (this is how *go*, *by*, *of*, *on*, *or* and *up* are found). Words that sit
+   almost touching on one line are joined, because OCR splits two-word entries
+   (*watch tower*, *terra cotta*) and words crossed by a stroke (*nitroglyc|erin*);
+   pairs printed with a comma (*bill, built*) stay separate. It then cross-checks against
    the scan's own 2010 Acrobat OCR layer, if `/usr/share/dict/words` is present:
    that layer fixes our misreads where it has a real English word in the same
    spot, and adds real words we missed. The result goes to `docs/index.json`:
@@ -56,7 +59,8 @@ To rebuild from scratch, delete `work/` and `docs/pages/`.
 
 ## Search page
 
-- Prefix suggestions as you type. Case and accents are ignored (`zoology` finds `zoölogy`).
+- Prefix suggestions as you type. Case, accents, spaces and hyphens are ignored
+  (`zoology` finds `zoölogy`, `watchtower` finds `watch tower`).
 - Words found more than once show a button for each page.
 - If OCR missed a word, the site shows the page where the word would fall
   alphabetically.

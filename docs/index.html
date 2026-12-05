@@ -474,8 +474,10 @@
   const img = $("img"), page = $("page"), pageno = $("pageno"), prev = $("prev"), next = $("next");
   const quizBtn = $("quiz");
 
-  // Fold case and accents so "zoology" finds "zoölogy" and "protege" finds "protégé".
-  const fold = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim().replace(/’/g, "'");
+  // Fold case, accents, spaces and hyphens so "zoology" finds "zoölogy", "protege" finds
+  // "protégé" and "watchtower" finds "watch tower".
+  const fold = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/’/g, "'").replace(/[\s\-]+/g, "");
 
   let data, keys = [], byKey = new Map(), alpha = [], first = 1, last = 1;
   let current = { page: 1, boxes: [], hit: 0 };
