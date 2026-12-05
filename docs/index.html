@@ -283,7 +283,12 @@
   }
 
   q.addEventListener("input", renderSuggest);
-  q.addEventListener("focus", renderSuggest);
+  // After a completed search, select the term so typing starts a new one.
+  let searched = "";
+  q.addEventListener("focus", () => {
+    if (q.value && q.value === searched) setTimeout(() => q.select(), 0);
+    else renderSuggest();
+  });
   q.addEventListener("blur", () => { suggest.hidden = true; q.setAttribute("aria-expanded", "false"); });
   q.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown") { e.preventDefault(); moveActive(1); }
@@ -326,6 +331,8 @@
     if (p.has("q")) {
       q.value = p.get("q");
       lookup(p.get("q"), parseInt(p.get("i") || "0", 10));
+      searched = q.value;
+      if (document.activeElement === q) q.select();
     } else {
       hits.replaceChildren();
       if (p.has("p")) msg.textContent = `${keys.length.toLocaleString()} words indexed on ${last - first + 1} pages.`;
