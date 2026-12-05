@@ -36,6 +36,13 @@ branch → `main` / `/docs`*.
    Each match is `[printed page, x, y, width, height]`, with the box given as a
    fraction of the page size.
 
+4. **Static pages for search engines** (`scripts/static_pages.py`): generates
+   `docs/p/N/` for each page, with the scan, its words as text linking to the
+   search, and prev/next links. It also writes `docs/sitemap.xml`, the
+   "Browse all pages" list in `docs/index.html`, and `docs/og.png` (social
+   preview image). It reads only `docs/index.json`, so you can re-run it on
+   its own.
+
 Requirements: `poppler-utils`, `tesseract-ocr` (eng), Python 3 with Pillow.
 
 ```sh

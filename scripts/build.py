@@ -9,6 +9,8 @@ Steps (each is skipped if its output already exists):
                work/tsv/page-NNN.psm{4,11}.tsv
   3. index   - merge the two OCR passes, drop shorthand noise, cross-check
                against the scan's existing OCR layer, and write docs/index.json
+  4. static  - crawlable per-page HTML, sitemap and browse list for search
+               engines (scripts/static_pages.py)
 
 NNN is the printed page number (PDF page 13 = printed page 1).
 
@@ -230,6 +232,8 @@ def main():
             if i % 20 == 0:
                 print(f"ocr: {i}/{len(pages)}", flush=True)
     build_index(pages)
+    import static_pages
+    static_pages.main()
 
 
 if __name__ == "__main__":
