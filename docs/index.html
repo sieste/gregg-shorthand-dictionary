@@ -123,11 +123,11 @@
   }
   /* Quiz: the word is covered, its shorthand outline stays visible. */
   .box.blank {
-    background: var(--paper);
-    outline: 2px dashed var(--muted);
+    background: #f4d8c8;
+    outline: 2px solid var(--accent);
     mix-blend-mode: normal;
     display: flex; align-items: center; justify-content: center;
-    color: var(--muted); font-weight: bold;
+    color: var(--accent); font-weight: bold;
   }
   .box.blank::after { content: "?"; }
   /* Alphabetical neighbours of a word OCR did not find. */
@@ -159,7 +159,7 @@
     <div class="status">
       <span class="msg" id="msg">Loading index…</span>
       <span class="hits" id="hits"></span>
-      <button id="quiz" title="Hide a common word and test yourself (q)">Quiz</button>
+      <button id="quiz" title="Hide a common word and test yourself (Space)">Quiz</button>
       <span class="nav">
         <button id="prev" title="Previous page (←)" aria-label="Previous page">‹</button>
         <input id="pageno" inputmode="numeric" aria-label="Page number">
@@ -460,7 +460,7 @@
     The scan comes from <a href="https://greggshorthand.github.io/">greggshorthand.github.io</a>, which hosts
     the <a href="https://greggshorthand.github.io/gsd.pdf">full PDF</a> and many other Gregg Shorthand books.
     Words were located by OCR, which misses some entries: if a search finds nothing, the page where the word
-    would fall alphabetically is shown instead. Keys: <kbd>/</kbd> search, <kbd>←</kbd> <kbd>→</kbd> turn pages, <kbd>q</kbd> quiz.
+    would fall alphabetically is shown instead. Keys: <kbd>/</kbd> search, <kbd>←</kbd> <kbd>→</kbd> turn pages, <kbd>Space</kbd> quiz; start typing anywhere to search.
     The quiz hides one of the 3,000 most common English words in the dictionary (word frequencies from
     <a href="https://github.com/rspeer/wordfreq">wordfreq</a>) so you can read its outline; press again to reveal it.
     Link to a search with <code>?q=word</code> or <code>#q=word</code>.
@@ -622,11 +622,11 @@
     setHash("q", word);
   }
 
-  q.addEventListener("input", renderSuggest);
+  q.addEventListener("input", () => { if (quiz) quizEnd(); renderSuggest(); });
   // After a completed search, select the term so typing starts a new one.
   let searched = "";
   q.addEventListener("focus", () => {
-    if (q.value && q.value === searched) setTimeout(() => q.select(), 0);
+    if (q.value && q.value === searched) setTimeout(() => { if (q.value === searched) q.select(); }, 0);
     else renderSuggest();
   });
   q.addEventListener("blur", () => { suggest.hidden = true; q.setAttribute("aria-expanded", "false"); });
@@ -652,7 +652,7 @@
       showPage(quiz.occ[0], [quiz.occ], 0);
       msg.innerHTML = "";
       msg.append("It was ", Object.assign(document.createElement("b"), { textContent: quiz.word }),
-        ` (page ${quiz.occ[0]}). Press Quiz for another.`);
+        ` (page ${quiz.occ[0]}). Press Quiz (Space) for another.`);
       quizBtn.textContent = "Quiz";
       return;
     }
@@ -668,7 +668,7 @@
     q.value = "";
     hits.replaceChildren();
     showPage(occ[0], [occ], 0, "blank");
-    msg.textContent = "Which word is hidden? Read the outline next to the box, then press Reveal.";
+    msg.textContent = "Which word is hidden? Read the outline next to the box, then press Reveal (Space).";
     quizBtn.textContent = "Reveal";
   }
 
@@ -688,11 +688,15 @@
   });
   document.addEventListener("keydown", (e) => {
     const typing = e.target === q || e.target === pageno;
-    if (e.key === "/" && !typing) { e.preventDefault(); q.focus(); q.select(); }
     if (typing || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "/") { e.preventDefault(); q.focus(); q.select(); return; }
+    // Any letter starts a new search: focus the box with the old term selected,
+    // so the key that was pressed replaces it.
+    if (/^\p{L}$/u.test(e.key)) { q.focus(); q.select(); return; }
     if (e.key === "ArrowLeft" && !prev.disabled) prev.click();
     if (e.key === "ArrowRight" && !next.disabled) next.click();
-    if (e.key === "q") quizStep();
+    // Space: new quiz word / reveal. (A focused button handles Space itself.)
+    if (e.key === " " && e.target.tagName !== "BUTTON") { e.preventDefault(); quizStep(); }
   });
 
   // ---------- URL state: #q=word[&i=n] or #p=page, so results can be linked.

@@ -64,7 +64,7 @@ To rebuild from scratch, delete `work/` and `docs/pages/`.
 - Words found more than once show a button for each page.
 - If OCR missed a word, the site shows the page where the word would fall
   alphabetically.
-- **Quiz** (or key `q`): hides one of the 3,000 most common English words in the
+- **Quiz** (or `Space`): hides one of the 3,000 most common English words in the
   dictionary on its page so you can read the outline; press again to reveal
   it. The list comes from `data/common-words.txt` (top 10,000 English words from
   [wordfreq](https://github.com/rspeer/wordfreq), CC BY-SA 4.0) and is stored
@@ -77,7 +77,7 @@ To rebuild from scratch, delete `work/` and `docs/pages/`.
     <input name="q" placeholder="Look up a word"> <button>Search</button>
   </form>
   ```
- Keys: `/` jumps to search, `←` `→` turn pages.
+ Keys: typing anywhere starts a search, `←` `→` turn pages, `Space` quiz.
 
 Known limits: OCR misses some entries whose type is overlapped by a shorthand
 stroke (for example *abandonment* on page 1), and some indexed words are
