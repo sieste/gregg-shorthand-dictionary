@@ -89,6 +89,12 @@
     pointer-events: none;
   }
   .box.current { animation: pulse 1.2s ease-out 2; }
+  /* Alphabetical neighbours of a word OCR did not find. */
+  .box.near {
+    background: rgba(70, 130, 220, .12);
+    outline: 2px dashed #3d6fb8;
+    animation: none;
+  }
   @keyframes pulse {
     0% { box-shadow: 0 0 0 0 rgba(217,138,0,.7); }
     100% { box-shadow: 0 0 0 14px rgba(217,138,0,0); }
@@ -168,7 +174,7 @@
   }).catch(() => { msg.textContent = "Could not load the word index."; });
 
   // ---------- page display
-  function showPage(n, boxes = [], hit = 0) {
+  function showPage(n, boxes = [], hit = 0, kind = "") {
     n = Math.min(last, Math.max(first, n));
     current = { page: n, boxes, hit };
     const src = data.pageImage.replace("{n}", String(n).padStart(3, "0"));
@@ -181,14 +187,14 @@
     boxes.forEach(([, x, y, w, h], i) => {
       const pad = 0.004;
       const b = document.createElement("div");
-      b.className = "box" + (i === hit ? " current" : "");
+      b.className = "box" + (kind ? " " + kind : "") + (i === hit ? " current" : "");
       b.style.left = (x - pad) * 100 + "%";
       b.style.top = (y - pad) * 100 + "%";
       b.style.width = (w + 2 * pad) * 100 + "%";
       b.style.height = (h + 2 * pad) * 100 + "%";
       page.appendChild(b);
     });
-    const target = page.querySelectorAll(".box")[hit];
+    const target = page.querySelectorAll(".box")[Math.max(0, hit)];
     const scroll = () => target
       ? target.scrollIntoView({ block: "center", behavior: "smooth" })
       : window.scrollTo({ top: 0, behavior: "smooth" });
@@ -228,11 +234,18 @@
     // Not found: show the page where it would fall alphabetically.
     let lo = 0, hi = alpha.length;
     while (lo < hi) { const mid = (lo + hi) >> 1; alpha[mid][0] < k ? (lo = mid + 1) : (hi = mid); }
-    const before = alpha[Math.max(0, lo - 1)];
+    // Show the page of the preceding indexed word and outline the indexed
+    // words on either side of where the term would be.
+    const neighbours = [alpha[lo - 1], alpha[lo]].filter(Boolean);
+    const shown = neighbours[0][1];
+    const label = ([k2, p]) => `“${byKey.get(k2).word}” (p. ${p})`;
     msg.innerHTML = "";
     msg.append(Object.assign(document.createElement("b"), { textContent: term }),
-      ` not found by OCR. It would fall alphabetically near “${before[0]}” on page ${before[1]}.`);
-    showPage(before[1]);
+      " not found by OCR. It would fall alphabetically " +
+      (neighbours.length === 2 ? `between ${label(neighbours[0])} and ${label(neighbours[1])}.`
+                               : `next to ${label(neighbours[0])}.`));
+    const near = neighbours.flatMap(([k2]) => byKey.get(k2).occ.filter((o) => o[0] === shown));
+    showPage(shown, near, -1, "near");
   }
 
   function suggestions(term) {
