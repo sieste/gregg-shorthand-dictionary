@@ -65,3 +65,9 @@ truncated misreadings.
   Company, their status outside the US can't be confirmed.
 - The scan itself is a faithful reproduction of a public-domain book and gets
   no new copyright in the US.
+
+## License
+
+The code (`scripts/`, `docs/index.html`) is released under the [MIT License](LICENSE).
+The book scan, the page images and the OCR word index are taken from a
+public-domain work and are not covered by that license.
