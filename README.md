@@ -23,7 +23,9 @@ branch → `main` / `/docs`*.
 2. **OCR**: runs Tesseract twice per page (`--psm 4` and `--psm 11`), because each
    mode misses different words where shorthand strokes touch the type.
 3. **Index**: merges both passes and drops shorthand strokes misread as text
-   (non-words, low confidence, two-letter tokens). It then cross-checks against
+   (non-words, low confidence). Two-letter tokens are kept only if they are
+   real words read with high confidence and line up with the entry column
+   (this is how *go*, *by*, *of*, *on*, *or* and *up* are found). It then cross-checks against
    the scan's own 2010 Acrobat OCR layer, if `/usr/share/dict/words` is present:
    that layer fixes our misreads where it has a real English word in the same
    spot, and adds real words we missed. The result goes to `docs/index.json`:
@@ -58,6 +60,11 @@ To rebuild from scratch, delete `work/` and `docs/pages/`.
 - Words found more than once show a button for each page.
 - If OCR missed a word, the site shows the page where the word would fall
   alphabetically.
+- **Quiz** (or key `q`): hides one of the 500 most common English words in the
+  dictionary on its page so you can read the outline; press again to reveal
+  it. The list comes from `data/common-words.txt` (top 10,000 English words from
+  [wordfreq](https://github.com/rspeer/wordfreq), CC BY-SA 4.0) and is stored
+  as `quiz` in `docs/index.json`.
 - Links can be shared: `#q=abolition`, `#p=42`. `?q=abolition` works too, so
   another site can add a search box with a plain HTML form:
 

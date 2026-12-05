@@ -33,6 +33,8 @@ WORK = ROOT / "work"
 OCR_DIR = WORK / "ocr"
 TSV_DIR = WORK / "tsv"
 TEXT_LAYER = WORK / "textlayer.html"
+COMMON_WORDS = ROOT / "data" / "common-words.txt"
+QUIZ_SIZE = 500
 SITE = ROOT / "docs"
 PAGES_DIR = SITE / "pages"
 
@@ -47,7 +49,11 @@ HEADER_WORDS = {"GREGG", "SHORTHAND", "DICTIONARY"}
 # Dictionary entries: lower-case words, optional capital (Zion, Zeppelin),
 # hyphens, apostrophes, diaereses (zoölogy) and accents.
 WORD_RE = re.compile(r"^[A-Za-z][a-zäëïöüéèàçâêîôû'’\-]*[a-zäëïöüéè]$")
-TWO_LETTER_OK = {"ye", "ox", "ax", "ah", "oh"}
+# Real two-letter entries. Shorthand strokes are often misread as two letters
+# (ce, co, le), so these are also checked for position and size on the page.
+TWO_LETTER_WORDS = {"ah", "am", "an", "as", "at", "ax", "be", "by", "do", "go", "he", "if", "in",
+                    "is", "it", "me", "my", "no", "of", "oh", "on", "or", "ox", "so", "to", "up",
+                    "us", "we", "ye"}
 STRIP = "‘’'\".,;:!?()[]{}*"
 
 
@@ -160,9 +166,29 @@ def normalize(text):
         return None
     # Two-letter tokens are almost always shorthand strokes read as letters
     # (ce, co, le); the dictionary omits short simple words anyway.
-    if len(text) == 2 and text.lower() not in TWO_LETTER_OK:
+    if len(text) == 2 and text.lower() not in TWO_LETTER_WORDS:
         return None
     return text
+
+
+def looks_like_entry(word, kept):
+    """A two-letter token counts as a dictionary entry only if it is read
+    confidently, is the size of printed type, and starts at the same left edge
+    as at least two longer entries (a column or an indented sub-entry), or has
+    an indented sub-entry right below it ("by" above "bygone")."""
+    if word["conf"] < 90:
+        return False
+    longer = [k for k in kept if len(k["text"]) >= 4]
+    if not longer:
+        return False
+    heights = sorted(k["box"][3] for k in longer)
+    median_h = heights[len(heights) // 2]
+    if not 0.5 * median_h <= word["box"][3] <= 1.4 * median_h:  # no ascenders: "on", "no"
+        return False
+    x, y = word["box"][:2]
+    aligned = sum(abs(k["box"][0] - x) < 0.006 for k in longer)
+    indented_below = any(0.015 < k["box"][0] - x < 0.03 and 0 < k["box"][1] - y < 0.04 for k in longer)
+    return aligned >= 2 or indented_below
 
 
 def page_words(printed, img_size, layer_words, english):
@@ -177,6 +203,7 @@ def page_words(printed, img_size, layer_words, english):
             if any(overlap(w["box"], k["box"]) > 0.5 for k in kept):
                 continue
             kept.append({**w, "text": text})
+    kept = [k for k in kept if len(k["text"]) > 2 or looks_like_entry(k, kept)]
     if english is None:
         return kept
 
@@ -199,6 +226,15 @@ def page_words(printed, img_size, layer_words, english):
     return kept
 
 
+def quiz_words(index):
+    """The QUIZ_SIZE most frequent English words that are in the index."""
+    if not COMMON_WORDS.exists():
+        return []
+    words = [w.strip() for w in COMMON_WORDS.read_text(encoding="utf-8").splitlines()
+             if w.strip() and not w.startswith("#")]
+    return [w for w in words if w in index][:QUIZ_SIZE]
+
+
 def build_index(pages):
     layer = read_text_layer()
     english = load_english()
@@ -215,6 +251,7 @@ def build_index(pages):
         "pageImage": "pages/page-{n}.png",
         "aspect": round(aspect, 4),
         "words": dict(sorted(index.items())),
+        "quiz": quiz_words(index),
     }
     (SITE / "index.json").write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     occurrences = sum(len(v) for v in index.values())

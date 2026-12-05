@@ -102,6 +102,9 @@
   .nav { display: flex; align-items: center; gap: 6px; }
   .nav input { width: 4.2em; text-align: center; cursor: text; }
   .nav button:disabled { opacity: .4; cursor: default; }
+  #quiz { font: inherit; font-size: .9rem; padding: 3px 12px; cursor: pointer;
+          border: 1px solid var(--accent); border-radius: 4px; background: var(--paper); color: var(--accent); }
+  #quiz:hover { background: #f0ebe0; }
   main { padding: 18px 12px 40px; }
   .page {
     position: relative;
@@ -118,6 +121,15 @@
     mix-blend-mode: multiply;
     pointer-events: none;
   }
+  /* Quiz: the word is covered, its shorthand outline stays visible. */
+  .box.blank {
+    background: var(--paper);
+    outline: 2px dashed var(--muted);
+    mix-blend-mode: normal;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-weight: bold;
+  }
+  .box.blank::after { content: "?"; }
   /* Alphabetical neighbours of a word OCR did not find. */
   .box.near {
     background: rgba(70, 130, 220, .12);
@@ -147,6 +159,7 @@
     <div class="status">
       <span class="msg" id="msg">Loading index…</span>
       <span class="hits" id="hits"></span>
+      <button id="quiz" title="Hide a common word and test yourself (q)">Quiz</button>
       <span class="nav">
         <button id="prev" title="Previous page (←)" aria-label="Previous page">‹</button>
         <input id="pageno" inputmode="numeric" aria-label="Page number">
@@ -447,7 +460,9 @@
     The scan comes from <a href="https://greggshorthand.github.io/">greggshorthand.github.io</a>, which hosts
     the <a href="https://greggshorthand.github.io/gsd.pdf">full PDF</a> and many other Gregg Shorthand books.
     Words were located by OCR, which misses some entries: if a search finds nothing, the page where the word
-    would fall alphabetically is shown instead. Keys: <kbd>/</kbd> search, <kbd>←</kbd> <kbd>→</kbd> turn pages.
+    would fall alphabetically is shown instead. Keys: <kbd>/</kbd> search, <kbd>←</kbd> <kbd>→</kbd> turn pages, <kbd>q</kbd> quiz.
+    The quiz hides one of the 500 most common English words in the dictionary (word frequencies from
+    <a href="https://github.com/rspeer/wordfreq">wordfreq</a>) so you can read its outline; press again to reveal it.
     Link to a search with <code>?q=word</code> or <code>#q=word</code>.
   </p>
 </footer>
@@ -457,6 +472,7 @@
   const $ = (id) => document.getElementById(id);
   const q = $("q"), suggest = $("suggest"), msg = $("msg"), hits = $("hits");
   const img = $("img"), page = $("page"), pageno = $("pageno"), prev = $("prev"), next = $("next");
+  const quizBtn = $("quiz");
 
   // Fold case and accents so "zoology" finds "zoölogy" and "protege" finds "protégé".
   const fold = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim().replace(/’/g, "'");
@@ -624,6 +640,42 @@
     }
   });
 
+  // ---------- quiz: hide a common word, then reveal it
+  let quiz = null; // { word, occ, revealed }
+
+  function quizStep() {
+    if (!data || !data.quiz || !data.quiz.length) return;
+    if (quiz && !quiz.revealed) {
+      quiz.revealed = true;
+      showPage(quiz.occ[0], [quiz.occ], 0);
+      msg.innerHTML = "";
+      msg.append("It was ", Object.assign(document.createElement("b"), { textContent: quiz.word }),
+        ` (page ${quiz.occ[0]}). Press Next word for another.`);
+      quizBtn.textContent = "Next word";
+      return;
+    }
+    let word;
+    do { word = data.quiz[Math.floor(Math.random() * data.quiz.length)]; }
+    while (quiz && word === quiz.word && data.quiz.length > 1);
+    const entry = byKey.get(fold(word));
+    const occ = entry.occ[Math.floor(Math.random() * entry.occ.length)];
+    quiz = { word: entry.word, occ, revealed: false };
+    // Keep the answer out of the address bar and the search box.
+    if (location.hash !== "#quiz") history.pushState(null, "", location.pathname + "#quiz");
+    q.value = "";
+    hits.replaceChildren();
+    showPage(occ[0], [occ], 0, "blank");
+    msg.textContent = "Which word is hidden? Read the outline next to the box, then press Reveal.";
+    quizBtn.textContent = "Reveal";
+  }
+
+  function quizEnd() {
+    quiz = null;
+    quizBtn.textContent = "Quiz";
+  }
+
+  quizBtn.onclick = () => { quizStep(); quizBtn.blur(); };
+
   // ---------- page navigation
   prev.onclick = () => setHash("p", current.page - 1);
   next.onclick = () => setHash("p", current.page + 1);
@@ -637,6 +689,7 @@
     if (typing || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === "ArrowLeft" && !prev.disabled) prev.click();
     if (e.key === "ArrowRight" && !next.disabled) next.click();
+    if (e.key === "q") quizStep();
   });
 
   // ---------- URL state: #q=word[&i=n] or #p=page, so results can be linked.
@@ -655,6 +708,8 @@
     if (search.has("q") && !location.hash) {
       history.replaceState(null, "", location.pathname + "#q=" + encodeURIComponent(search.get("q")));
     }
+    if (location.hash === "#quiz") { quiz = null; quizStep(); return; }
+    quizEnd();
     const p = new URLSearchParams(location.hash.slice(1));
     if (p.has("q")) {
       q.value = p.get("q");
