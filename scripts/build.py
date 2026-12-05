@@ -34,7 +34,7 @@ OCR_DIR = WORK / "ocr"
 TSV_DIR = WORK / "tsv"
 TEXT_LAYER = WORK / "textlayer.html"
 COMMON_WORDS = ROOT / "data" / "common-words.txt"
-QUIZ_SIZE = 500
+QUIZ_SIZE = 3000
 SITE = ROOT / "docs"
 PAGES_DIR = SITE / "pages"
 

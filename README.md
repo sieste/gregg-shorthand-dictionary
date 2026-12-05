@@ -64,7 +64,7 @@ To rebuild from scratch, delete `work/` and `docs/pages/`.
 - Words found more than once show a button for each page.
 - If OCR missed a word, the site shows the page where the word would fall
   alphabetically.
-- **Quiz** (or key `q`): hides one of the 500 most common English words in the
+- **Quiz** (or key `q`): hides one of the 3,000 most common English words in the
   dictionary on its page so you can read the outline; press again to reveal
   it. The list comes from `data/common-words.txt` (top 10,000 English words from
   [wordfreq](https://github.com/rspeer/wordfreq), CC BY-SA 4.0) and is stored
