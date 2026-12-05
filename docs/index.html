@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gregg Shorthand Dictionary — Search</title>
+<meta name="description" content="Search the 1930 Anniversary Edition of the Gregg Shorthand Dictionary and see the shorthand outline for a word on its scanned page.">
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --paper: #fff;
+    --ink: #1d1c1a;
+    --muted: #6b6760;
+    --line: #dcd7cc;
+    --accent: #9a3b1b;
+    --hl: rgba(255, 196, 0, .42);
+    --hl-ring: #d98a00;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.45 Georgia, "Times New Roman", serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 16px 12px;
+  }
+  .bar { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 1.15rem; font-weight: normal; letter-spacing: .04em; margin: 0 0 10px; }
+  h1 b { font-weight: bold; }
+  .search { position: relative; }
+  input[type=search] {
+    width: 100%;
+    font: inherit; font-size: 1.1rem;
+    padding: 10px 14px;
+    border: 1px solid var(--line); border-radius: 6px;
+    background: var(--paper); color: var(--ink);
+  }
+  input[type=search]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  #suggest {
+    position: absolute; left: 0; right: 0; top: 100%;
+    margin: 4px 0 0; padding: 4px 0; list-style: none;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.08);
+    max-height: 60vh; overflow: auto;
+  }
+  #suggest:empty, #suggest[hidden] { display: none; }
+  #suggest li {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 6px 14px; cursor: pointer;
+  }
+  #suggest li small { color: var(--muted); font-variant-numeric: tabular-nums; }
+  #suggest li[aria-selected=true], #suggest li:hover { background: #f0ebe0; }
+  .status {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+    margin-top: 10px; min-height: 30px; color: var(--muted); font-size: .95rem;
+  }
+  .status .msg { flex: 1 1 auto; }
+  .status .msg b { color: var(--ink); }
+  .hits { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hits button, .nav button, .nav input {
+    font: inherit; font-size: .9rem;
+    border: 1px solid var(--line); border-radius: 4px;
+    background: var(--paper); color: var(--ink);
+    padding: 3px 9px; cursor: pointer;
+  }
+  .hits button[aria-current=true] { border-color: var(--accent); color: var(--accent); }
+  .nav { display: flex; align-items: center; gap: 6px; }
+  .nav input { width: 4.2em; text-align: center; cursor: text; }
+  .nav button:disabled { opacity: .4; cursor: default; }
+  main { padding: 18px 12px 40px; }
+  .page {
+    position: relative;
+    max-width: 760px; margin: 0 auto;
+    background: var(--paper);
+    box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 8px 30px rgba(0,0,0,.06);
+  }
+  .page img { display: block; width: 100%; height: auto; }
+  .box {
+    position: absolute;
+    background: var(--hl);
+    outline: 2px solid var(--hl-ring);
+    border-radius: 2px;
+    mix-blend-mode: multiply;
+    pointer-events: none;
+  }
+  .box.current { animation: pulse 1.2s ease-out 2; }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(217,138,0,.7); }
+    100% { box-shadow: 0 0 0 14px rgba(217,138,0,0); }
+  }
+  footer {
+    max-width: 760px; margin: 0 auto; padding: 0 12px 30px;
+    color: var(--muted); font-size: .85rem;
+  }
+  footer a { color: var(--accent); }
+  kbd { font: .8em ui-monospace, monospace; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; background: var(--paper); }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1><b>Gregg Shorthand Dictionary</b> · Anniversary Edition, 1930</h1>
+    <div class="search">
+      <input id="q" type="search" placeholder="Type a word, e.g. abolition" autocomplete="off" spellcheck="false"
+             role="combobox" aria-controls="suggest" aria-expanded="false" aria-label="Search for a word" autofocus>
+      <ul id="suggest" role="listbox" hidden></ul>
+    </div>
+    <div class="status">
+      <span class="msg" id="msg">Loading index…</span>
+      <span class="hits" id="hits"></span>
+      <span class="nav">
+        <button id="prev" title="Previous page (←)" aria-label="Previous page">‹</button>
+        <input id="pageno" inputmode="numeric" aria-label="Page number">
+        <button id="next" title="Next page (→)" aria-label="Next page">›</button>
+      </span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="page" id="page">
+    <img id="img" alt="" width="975" height="1322">
+  </div>
+</main>
+
+<footer>
+  <p>
+    Scanned pages of <i>Gregg Shorthand Dictionary</i> by John Robert Gregg (The Gregg Publishing Company, 1930),
+    shorthand plates written by Winifred Kenna Richmond. The book is in the public domain in the United States.
+    Words were located by OCR, which misses some entries: if a search finds nothing, the page where the word
+    would fall alphabetically is shown instead. Keys: <kbd>/</kbd> search, <kbd>←</kbd> <kbd>→</kbd> turn pages.
+  </p>
+</footer>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const q = $("q"), suggest = $("suggest"), msg = $("msg"), hits = $("hits");
+  const img = $("img"), page = $("page"), pageno = $("pageno"), prev = $("prev"), next = $("next");
+
+  // Fold case and accents so "zoology" finds "zoölogy" and "protege" finds "protégé".
+  const fold = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim().replace(/’/g, "'");
+
+  let data, keys = [], byKey = new Map(), alpha = [], first = 1, last = 1;
+  let current = { page: 1, boxes: [], hit: 0 };
+  let active = -1;
+
+  fetch("index.json").then((r) => r.json()).then((d) => {
+    data = d;
+    [first, last] = d.pages;
+    for (const [word, occ] of Object.entries(d.words)) {
+      const k = fold(word);
+      if (!byKey.has(k)) { byKey.set(k, { word, occ: [] }); keys.push(k); }
+      byKey.get(k).occ.push(...occ);
+    }
+    keys.sort();
+    // For the alphabetical fallback use longer words only (less OCR noise).
+    alpha = keys.filter((k) => k.length >= 4 && /^[a-z]/.test(k))
+                .map((k) => [k, byKey.get(k).occ[0][0]]);
+    msg.textContent = `${keys.length.toLocaleString()} words indexed on ${last - first + 1} pages.`;
+    pageno.placeholder = "page";
+    route();
+  }).catch(() => { msg.textContent = "Could not load the word index."; });
+
+  // ---------- page display
+  function showPage(n, boxes = [], hit = 0) {
+    n = Math.min(last, Math.max(first, n));
+    current = { page: n, boxes, hit };
+    const src = data.pageImage.replace("{n}", String(n).padStart(3, "0"));
+    if (!img.src.endsWith(src)) img.src = src;
+    img.alt = `Dictionary page ${n}`;
+    pageno.value = n;
+    prev.disabled = n <= first;
+    next.disabled = n >= last;
+    page.querySelectorAll(".box").forEach((b) => b.remove());
+    boxes.forEach(([, x, y, w, h], i) => {
+      const pad = 0.004;
+      const b = document.createElement("div");
+      b.className = "box" + (i === hit ? " current" : "");
+      b.style.left = (x - pad) * 100 + "%";
+      b.style.top = (y - pad) * 100 + "%";
+      b.style.width = (w + 2 * pad) * 100 + "%";
+      b.style.height = (h + 2 * pad) * 100 + "%";
+      page.appendChild(b);
+    });
+    const target = page.querySelectorAll(".box")[hit];
+    const scroll = () => target
+      ? target.scrollIntoView({ block: "center", behavior: "smooth" })
+      : window.scrollTo({ top: 0, behavior: "smooth" });
+    img.complete ? scroll() : img.addEventListener("load", scroll, { once: true });
+    // Preload neighbours for quick page turning.
+    [n - 1, n + 1].filter((p) => p >= first && p <= last).forEach((p) => {
+      new Image().src = data.pageImage.replace("{n}", String(p).padStart(3, "0"));
+    });
+  }
+
+  // ---------- search
+  function lookup(term, occIndex = 0) {
+    const k = fold(term);
+    if (!k) return;
+    hits.replaceChildren();
+    const entry = byKey.get(k);
+    if (entry) {
+      const occ = entry.occ;
+      const pages = [...new Set(occ.map((o) => o[0]))];
+      const i = Math.min(occIndex, occ.length - 1);
+      msg.innerHTML = "";
+      msg.append(Object.assign(document.createElement("b"), { textContent: entry.word }),
+        ` — page ${pages.length > 1 ? "s " + pages.join(", ") : pages[0]}`);
+      if (occ.length > 1) {
+        occ.forEach((o, j) => {
+          const b = document.createElement("button");
+          b.textContent = `p. ${o[0]}`;
+          if (j === i) b.setAttribute("aria-current", "true");
+          b.onclick = () => { setHash("q", entry.word, j); };
+          hits.append(b);
+        });
+      }
+      const onPage = occ.filter((o) => o[0] === occ[i][0]);
+      showPage(occ[i][0], onPage, onPage.indexOf(occ[i]));
+      return;
+    }
+    // Not found: show the page where it would fall alphabetically.
+    let lo = 0, hi = alpha.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; alpha[mid][0] < k ? (lo = mid + 1) : (hi = mid); }
+    const before = alpha[Math.max(0, lo - 1)];
+    msg.innerHTML = "";
+    msg.append(Object.assign(document.createElement("b"), { textContent: term }),
+      ` not found by OCR. It would fall alphabetically near “${before[0]}” on page ${before[1]}.`);
+    showPage(before[1]);
+  }
+
+  function suggestions(term) {
+    const k = fold(term);
+    if (!k) return [];
+    // Binary search for the first key >= k, then collect prefix matches.
+    let lo = 0, hi = keys.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; keys[mid] < k ? (lo = mid + 1) : (hi = mid); }
+    const out = [];
+    for (let i = lo; i < keys.length && keys[i].startsWith(k) && out.length < 12; i++) out.push(keys[i]);
+    return out;
+  }
+
+  function renderSuggest() {
+    const list = data ? suggestions(q.value) : [];
+    active = -1;
+    suggest.replaceChildren(...list.map((k, i) => {
+      const { word, occ } = byKey.get(k);
+      const li = document.createElement("li");
+      li.setAttribute("role", "option");
+      li.id = "s" + i;
+      li.append(word, Object.assign(document.createElement("small"), {
+        textContent: "p. " + [...new Set(occ.map((o) => o[0]))].join(", "),
+      }));
+      li.onmousedown = (e) => { e.preventDefault(); choose(word); };
+      return li;
+    }));
+    const open = list.length > 0 && document.activeElement === q;
+    suggest.hidden = !open;
+    q.setAttribute("aria-expanded", open);
+  }
+
+  function moveActive(d) {
+    const items = suggest.children;
+    if (!items.length) return;
+    if (active >= 0) items[active].setAttribute("aria-selected", "false");
+    active = (active + d + items.length) % items.length;
+    items[active].setAttribute("aria-selected", "true");
+    items[active].scrollIntoView({ block: "nearest" });
+    q.setAttribute("aria-activedescendant", items[active].id);
+  }
+
+  function choose(word) {
+    q.value = word;
+    suggest.hidden = true;
+    q.setAttribute("aria-expanded", "false");
+    setHash("q", word);
+  }
+
+  q.addEventListener("input", renderSuggest);
+  q.addEventListener("focus", renderSuggest);
+  q.addEventListener("blur", () => { suggest.hidden = true; q.setAttribute("aria-expanded", "false"); });
+  q.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); moveActive(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); moveActive(-1); }
+    else if (e.key === "Escape") { suggest.hidden = true; }
+    else if (e.key === "Enter") {
+      e.preventDefault();
+      const items = suggest.children;
+      const pick = active >= 0 ? items[active].firstChild.textContent : q.value;
+      if (pick.trim()) choose(pick.trim());
+    }
+  });
+
+  // ---------- page navigation
+  prev.onclick = () => setHash("p", current.page - 1);
+  next.onclick = () => setHash("p", current.page + 1);
+  pageno.addEventListener("change", () => {
+    const n = parseInt(pageno.value, 10);
+    if (n) setHash("p", n);
+  });
+  document.addEventListener("keydown", (e) => {
+    const typing = e.target === q || e.target === pageno;
+    if (e.key === "/" && !typing) { e.preventDefault(); q.focus(); q.select(); }
+    if (typing || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "ArrowLeft" && !prev.disabled) prev.click();
+    if (e.key === "ArrowRight" && !next.disabled) next.click();
+  });
+
+  // ---------- URL state: #q=word[&i=n] or #p=page, so results can be linked.
+  function setHash(kind, value, i = 0) {
+    const h = kind === "q"
+      ? "#q=" + encodeURIComponent(value) + (i ? "&i=" + i : "")
+      : "#p=" + value;
+    if (location.hash === h) route(); else location.hash = h;
+  }
+
+  function route() {
+    if (!data) return;
+    const p = new URLSearchParams(location.hash.slice(1));
+    if (p.has("q")) {
+      q.value = p.get("q");
+      lookup(p.get("q"), parseInt(p.get("i") || "0", 10));
+    } else {
+      hits.replaceChildren();
+      if (p.has("p")) msg.textContent = `${keys.length.toLocaleString()} words indexed on ${last - first + 1} pages.`;
+      showPage(parseInt(p.get("p") || first, 10));
+    }
+  }
+  window.addEventListener("hashchange", route);
+})();
+</script>
+</body>
+</html>

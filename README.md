@@ -1,0 +1,67 @@
+# Gregg Shorthand Dictionary — searchable
+
+A static site for searching the 1930 Anniversary Edition of the *Gregg Shorthand
+Dictionary* (John Robert Gregg; shorthand plates by Winifred Kenna Richmond).
+Type a word and the site shows the scanned page with the word highlighted. The
+shorthand outline is printed right after the word.
+
+The site is in `docs/`, ready for GitHub Pages: *Settings → Pages → Deploy from a
+branch → `main` / `/docs`*.
+
+## How it is built
+
+`scripts/build.py` does everything; each step skips output that already exists.
+
+1. **Split**: renders PDF pages 13–272 (printed pages 1–260) to
+   `work/ocr/page-NNN.png` (300 dpi, used for OCR) and
+   `docs/pages/page-NNN.png` (200 dpi, 16-level gray, about 55 KB each, used by the site).
+2. **OCR**: runs Tesseract twice per page (`--psm 4` and `--psm 11`), because each
+   mode misses different words where shorthand strokes touch the type.
+3. **Index**: merges both passes and drops shorthand strokes misread as text
+   (non-words, low confidence, two-letter tokens). It then cross-checks against
+   the scan's own 2010 Acrobat OCR layer, if `/usr/share/dict/words` is present:
+   that layer fixes our misreads where it has a real English word in the same
+   spot, and adds real words we missed. The result goes to `docs/index.json`:
+
+   ```json
+   {"pages": [1, 260], "pageImage": "pages/page-{n}.png", "aspect": 0.72,
+    "words": {"abhorrence": [[1, 0.384, 0.5248, 0.1233, 0.025]], ...}}
+   ```
+
+   Each match is `[printed page, x, y, width, height]`, with the box given as a
+   fraction of the page size.
+
+Requirements: `poppler-utils`, `tesseract-ocr` (eng), Python 3 with Pillow.
+
+```sh
+python3 scripts/build.py          # about 3 minutes on 8 cores
+cd docs && python3 -m http.server # then open http://localhost:8000
+```
+
+To rebuild from scratch, delete `work/` and `docs/pages/`.
+
+## Search page
+
+- Prefix suggestions as you type. Case and accents are ignored (`zoology` finds `zoölogy`).
+- Words found more than once show a button for each page.
+- If OCR missed a word, the site shows the page where the word would fall
+  alphabetically.
+- Links can be shared: `#q=abolition`, `#p=42`. Keys: `/` jumps to search, `←` `→` turn pages.
+
+Known limits: OCR misses some entries whose type is overlapped by a shorthand
+stroke (for example *abandonment* on page 1), and some indexed words are
+truncated misreadings.
+
+## Copyright
+
+- **United States: public domain.** Works published in 1930 entered the US public
+  domain on 1 January 2026, at the end of the 95-year term, whether or not the
+  copyright was renewed. The earlier 1901 and 1916 copyrights named in the book
+  expired long ago.
+- **Elsewhere:** John Robert Gregg died in 1948, so his text is public domain in
+  life + 70 countries (since 2019). The shorthand plates' writer, Winifred Kenna
+  Richmond, has no death date on record that I could find. If the plates count
+  as her personal authorship and not work for hire for the Gregg Publishing
+  Company, their status outside the US can't be confirmed.
+- The scan itself is a faithful reproduction of a public-domain book and gets
+  no new copyright in the US.
