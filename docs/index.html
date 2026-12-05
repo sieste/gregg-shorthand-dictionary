@@ -663,7 +663,8 @@
     const occ = entry.occ[Math.floor(Math.random() * entry.occ.length)];
     quiz = { word: entry.word, occ, revealed: false };
     // Keep the answer out of the address bar and the search box.
-    if (location.hash !== "#quiz") history.pushState(null, "", location.pathname + "#quiz");
+    // A plain address, so a reload shows the start page rather than a quiz or an old search.
+    if (location.hash) history.pushState(null, "", location.pathname);
     q.value = "";
     hits.replaceChildren();
     showPage(occ[0], [occ], 0, "blank");
@@ -710,7 +711,7 @@
     if (search.has("q") && !location.hash) {
       history.replaceState(null, "", location.pathname + "#q=" + encodeURIComponent(search.get("q")));
     }
-    if (location.hash === "#quiz") { quiz = null; quizStep(); return; }
+    if (location.hash === "#quiz") history.replaceState(null, "", location.pathname); // old links
     quizEnd();
     const p = new URLSearchParams(location.hash.slice(1));
     if (p.has("q")) {
