@@ -138,8 +138,11 @@
   <p>
     Scanned pages of <i>Gregg Shorthand Dictionary</i> by John Robert Gregg (The Gregg Publishing Company, 1930),
     shorthand plates written by Winifred Kenna Richmond. The book is in the public domain in the United States.
+    The scan comes from <a href="https://greggshorthand.github.io/">greggshorthand.github.io</a>, which hosts
+    the <a href="https://greggshorthand.github.io/gsd.pdf">full PDF</a> and many other Gregg Shorthand books.
     Words were located by OCR, which misses some entries: if a search finds nothing, the page where the word
     would fall alphabetically is shown instead. Keys: <kbd>/</kbd> search, <kbd>←</kbd> <kbd>→</kbd> turn pages.
+    Link to a search with <code>?q=word</code> or <code>#q=word</code>.
   </p>
 </footer>
 
@@ -340,6 +343,12 @@
 
   function route() {
     if (!data) return;
+    // Accept ?q=word (e.g. from a plain HTML form on another site) and turn
+    // it into the #q=word form used internally.
+    const search = new URLSearchParams(location.search);
+    if (search.has("q") && !location.hash) {
+      history.replaceState(null, "", location.pathname + "#q=" + encodeURIComponent(search.get("q")));
+    }
     const p = new URLSearchParams(location.hash.slice(1));
     if (p.has("q")) {
       q.value = p.get("q");

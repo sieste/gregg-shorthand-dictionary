@@ -5,6 +5,11 @@ Dictionary* (John Robert Gregg; shorthand plates by Winifred Kenna Richmond).
 Type a word and the site shows the scanned page with the word highlighted. The
 shorthand outline is printed right after the word.
 
+The scan (`gregg-shorthand-dictionary.pdf`) is the
+[`gsd.pdf`](https://greggshorthand.github.io/gsd.pdf) hosted at
+[greggshorthand.github.io](https://greggshorthand.github.io/), which also has
+the Anniversary Manual and many other Gregg Shorthand books.
+
 The site is in `docs/`, ready for GitHub Pages: *Settings → Pages → Deploy from a
 branch → `main` / `/docs`*.
 
@@ -46,7 +51,15 @@ To rebuild from scratch, delete `work/` and `docs/pages/`.
 - Words found more than once show a button for each page.
 - If OCR missed a word, the site shows the page where the word would fall
   alphabetically.
-- Links can be shared: `#q=abolition`, `#p=42`. Keys: `/` jumps to search, `←` `→` turn pages.
+- Links can be shared: `#q=abolition`, `#p=42`. `?q=abolition` works too, so
+  another site can add a search box with a plain HTML form:
+
+  ```html
+  <form action="https://stefansiegert.net/gregg-shorthand-dictionary/">
+    <input name="q" placeholder="Look up a word"> <button>Search</button>
+  </form>
+  ```
+ Keys: `/` jumps to search, `←` `→` turn pages.
 
 Known limits: OCR misses some entries whose type is overlapped by a shorthand
 stroke (for example *abandonment* on page 1), and some indexed words are
