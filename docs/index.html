@@ -118,16 +118,10 @@
     mix-blend-mode: multiply;
     pointer-events: none;
   }
-  .box.current { animation: pulse 1.2s ease-out 2; }
   /* Alphabetical neighbours of a word OCR did not find. */
   .box.near {
     background: rgba(70, 130, 220, .12);
     outline: 2px dashed #3d6fb8;
-    animation: none;
-  }
-  @keyframes pulse {
-    0% { box-shadow: 0 0 0 0 rgba(217,138,0,.7); }
-    100% { box-shadow: 0 0 0 14px rgba(217,138,0,0); }
   }
   footer {
     max-width: 760px; margin: 0 auto; padding: 0 12px 30px;
